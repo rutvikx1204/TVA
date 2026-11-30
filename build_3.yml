@@ -1,0 +1,2030 @@
+# Multiverse Launcher - sirf yehi ek file chahiye.
+# Isse repo mein  .github/workflows/build.yml  naam se rakho.
+# Commit karte hi GitHub apne aap APK banata hai (Actions tab, ~4-6 min),
+# phir Releases > "latest" se Multiverse-Launcher.apk download karo.
+name: Build Multiverse Launcher
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Create project files
+        run: |
+          mkdir -p "$(dirname settings.gradle)"
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "MultiverseLauncher"
+          include ':app'
+          EOF
+          mkdir -p "$(dirname build.gradle)"
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.5.2' apply false
+          }
+          EOF
+          mkdir -p "$(dirname gradle.properties)"
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8
+          android.useAndroidX=false
+          EOF
+          mkdir -p "$(dirname app/build.gradle)"
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.multiverse.launcher'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "com.multiverse.launcher"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+
+              signingConfigs {
+                  release {
+                      storeFile file('release.jks')
+                      storePassword 'multiverse'
+                      keyAlias 'multiverse'
+                      keyPassword 'multiverse'
+                  }
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                      signingConfig signingConfigs.release
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+
+              lint {
+                  checkReleaseBuilds false
+                  abortOnError false
+              }
+          }
+          EOF
+          mkdir -p "$(dirname app/src/main/AndroidManifest.xml)"
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <queries>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.LAUNCHER" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.intent.action.DIAL" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.media.action.IMAGE_CAPTURE" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.settings.SETTINGS" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.APP_BROWSER" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.APP_MESSAGING" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.APP_GALLERY" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.APP_MAPS" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.APP_MUSIC" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.APP_EMAIL" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.APP_CONTACTS" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.APP_CALENDAR" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.APP_CALCULATOR" />
+                  </intent>
+              </queries>
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@drawable/ic_launcher"
+                  android:label="Multiverse Launcher"
+                  android:theme="@style/AppTheme">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:launchMode="singleTask"
+                      android:stateNotNeeded="true"
+                      android:resumeWhilePausing="true"
+                      android:screenOrientation="portrait"
+                      android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode"
+                      android:windowSoftInputMode="adjustPan">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.HOME" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+          mkdir -p "$(dirname app/src/main/res/values/styles.xml)"
+          cat > app/src/main/res/values/styles.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+                  <item name="android:windowBackground">#FF070403</item>
+                  <item name="android:statusBarColor">@android:color/transparent</item>
+                  <item name="android:navigationBarColor">@android:color/transparent</item>
+                  <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+              </style>
+          </resources>
+          EOF
+          mkdir -p "$(dirname app/src/main/res/drawable/ic_launcher.xml)"
+          cat > app/src/main/res/drawable/ic_launcher.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#FF070403"
+                  android:pathData="M0,0h108v108h-108z" />
+              <path
+                  android:fillColor="#00000000"
+                  android:strokeColor="#FFFFA21F"
+                  android:strokeLineCap="round"
+                  android:strokeWidth="5"
+                  android:pathData="M24,76C44,76 48,40 84,40" />
+              <path
+                  android:fillColor="#00000000"
+                  android:strokeColor="#FFFF4834"
+                  android:strokeLineCap="round"
+                  android:strokeWidth="4"
+                  android:pathData="M50,58C60,58 62,74 82,76" />
+              <path
+                  android:fillColor="#FFFFE2A0"
+                  android:pathData="M84,40m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+          </vector>
+          EOF
+          mkdir -p "$(dirname app/src/main/java/com/multiverse/launcher/MainActivity.java)"
+          cat > app/src/main/java/com/multiverse/launcher/MainActivity.java <<'EOF'
+          package com.multiverse.launcher;
+
+          import android.animation.Animator;
+          import android.animation.AnimatorListenerAdapter;
+          import android.animation.ValueAnimator;
+          import android.app.Activity;
+          import android.app.ActivityOptions;
+          import android.app.AlertDialog;
+          import android.content.BroadcastReceiver;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.IntentFilter;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
+          import android.content.pm.ResolveInfo;
+          import android.graphics.Bitmap;
+          import android.graphics.Canvas;
+          import android.graphics.Color;
+          import android.graphics.DashPathEffect;
+          import android.graphics.LinearGradient;
+          import android.graphics.Paint;
+          import android.graphics.Path;
+          import android.graphics.PathMeasure;
+          import android.graphics.RadialGradient;
+          import android.graphics.RectF;
+          import android.graphics.Shader;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.Drawable;
+          import android.graphics.drawable.GradientDrawable;
+          import android.graphics.drawable.StateListDrawable;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.os.SystemClock;
+          import android.provider.MediaStore;
+          import android.provider.Settings;
+          import android.text.TextUtils;
+          import android.util.TypedValue;
+          import android.view.Gravity;
+          import android.view.HapticFeedbackConstants;
+          import android.view.MotionEvent;
+          import android.view.VelocityTracker;
+          import android.view.View;
+          import android.view.ViewConfiguration;
+          import android.view.ViewGroup;
+          import android.view.Window;
+          import android.view.WindowInsets;
+          import android.view.WindowManager;
+          import android.view.animation.LinearInterpolator;
+          import android.view.animation.OvershootInterpolator;
+          import android.view.animation.PathInterpolator;
+          import android.widget.EditText;
+          import android.widget.FrameLayout;
+          import android.widget.GridLayout;
+          import android.widget.HorizontalScrollView;
+          import android.widget.ImageView;
+          import android.widget.LinearLayout;
+          import android.widget.ScrollView;
+          import android.widget.TextClock;
+          import android.widget.TextView;
+          import android.widget.Toast;
+          import java.text.SimpleDateFormat;
+          import java.util.ArrayList;
+          import java.util.Calendar;
+          import java.util.Collections;
+          import java.util.Comparator;
+          import java.util.Date;
+          import java.util.HashMap;
+          import java.util.List;
+          import java.util.Locale;
+          import java.util.Map;
+          import java.util.Random;
+
+          public class MainActivity extends Activity {
+              static final int AMBER = 0xFFFFA21F, CREAM = 0xFFFBEEDB, GOLD = 0xFFF2D08A;
+              static final int FAV_N = 14;
+
+              static class App {
+                  ComponentName cn;
+                  String label;
+                  Bitmap icon;
+              }
+
+              List<App> apps = new ArrayList<>();
+              Map<String, App> byKey = new HashMap<>();
+              List<String> favs = new ArrayList<>();
+              SharedPreferences sp;
+              Handler ui = new Handler(Looper.getMainLooper());
+              float density;
+              int sw, sh, insetTop, insetBottom;
+              boolean paused;
+
+              FrameLayout root, page1, page2, dockWrap, backWrap;
+              BgView bg;
+              Pager pager;
+              LinearLayout p1Col, dock, leftCol, listBox;
+              HorizontalScrollView dockScroll;
+              ScrollView list;
+              WiresView wires;
+              RingView ring;
+              WatchBuddy buddy;
+              TextView greetTv, nameTv, cityTv, hintTv, battTv, widGreet, bubT, bubD;
+              LinearLayout bubble;
+              View battFill, battRest;
+              ArrayList<View> cards = new ArrayList<>();
+              float introT = 0;
+              ValueAnimator introAnim, flowAnim;
+              boolean introPlayed;
+              Bitmap dotsBmp;
+              // picker
+              FrameLayout sheetRoot;
+              View scrim;
+              LinearLayout sheetBox;
+              GridLayout grid;
+              TextView sheetTitle;
+              boolean sheetOpen, gridDirty = true;
+              int pickIdx = -1;
+
+              int dp(float v) { return Math.round(v * density); }
+
+              @Override
+              protected void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  sp = getSharedPreferences("ml", MODE_PRIVATE);
+                  density = getResources().getDisplayMetrics().density;
+                  sw = getResources().getDisplayMetrics().widthPixels;
+                  sh = getResources().getDisplayMetrics().heightPixels;
+                  int rid = getResources().getIdentifier("status_bar_height", "dimen", "android");
+                  insetTop = rid > 0 ? getResources().getDimensionPixelSize(rid) : dp(24);
+
+                  Window w = getWindow();
+                  w.setStatusBarColor(0);
+                  w.setNavigationBarColor(0);
+                  if (Build.VERSION.SDK_INT >= 29) w.setNavigationBarContrastEnforced(false);
+                  if (Build.VERSION.SDK_INT >= 28) {
+                      WindowManager.LayoutParams lp = w.getAttributes();
+                      lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                      w.setAttributes(lp);
+                  }
+                  w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                          | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+
+                  root = new FrameLayout(this);
+                  root.setBackgroundColor(0xFF070403);
+                  bg = new BgView(this);
+                  root.addView(bg, new FrameLayout.LayoutParams(-1, -1));
+                  buildPage1();
+                  buildPage2();
+                  pager = new Pager(this);
+                  pager.addView(page1, new FrameLayout.LayoutParams(-1, -1));
+                  pager.addView(page2, new FrameLayout.LayoutParams(-1, -1));
+                  root.addView(pager, new FrameLayout.LayoutParams(-1, -1));
+                  buildSheet();
+                  buddy = new WatchBuddy(this);
+                  root.addView(buddy, new FrameLayout.LayoutParams(dp(64), dp(88)));
+                  bubble = new LinearLayout(this);
+                  bubble.setOrientation(LinearLayout.VERTICAL);
+                  bubble.setGravity(Gravity.CENTER_HORIZONTAL);
+                  bubble.setPadding(dp(16), dp(8), dp(16), dp(9));
+                  bubble.setBackground(rr(0xFAFBEEDB, dp(16), 0));
+                  bubT = tv("", 24, 0xFF3A1A04, true);
+                  bubT.setLetterSpacing(.04f);
+                  bubD = tv("", 11.5f, 0xFFB45F06, true);
+                  bubD.setLetterSpacing(.15f);
+                  bubble.addView(bubT, new LinearLayout.LayoutParams(-2, -2));
+                  LinearLayout.LayoutParams bdl = new LinearLayout.LayoutParams(-2, -2);
+                  bdl.topMargin = dp(3);
+                  bubble.addView(bubD, bdl);
+                  bubble.setVisibility(View.GONE);
+                  root.addView(bubble, new FrameLayout.LayoutParams(-2, -2));
+                  setContentView(root);
+                  root.setOnApplyWindowInsetsListener((v, ins) -> {
+                      insetTop = ins.getSystemWindowInsetTop();
+                      insetBottom = ins.getSystemWindowInsetBottom();
+                      applyInsets();
+                      return ins;
+                  });
+                  applyInsets();
+                  loadApps();
+              }
+
+              // ---------- helpers ----------
+              TextView tv(String s, float spSize, int col, boolean bold) {
+                  TextView t = new TextView(this);
+                  t.setText(s);
+                  t.setTextSize(TypedValue.COMPLEX_UNIT_SP, spSize);
+                  t.setTextColor(col);
+                  t.setTypeface(Typeface.create("sans-serif-condensed", bold ? Typeface.BOLD : Typeface.NORMAL));
+                  t.setIncludeFontPadding(false);
+                  return t;
+              }
+
+              GradientDrawable rr(int fill, float radius, int strokeColor) {
+                  GradientDrawable g = new GradientDrawable();
+                  g.setColor(fill);
+                  g.setCornerRadius(radius);
+                  if (strokeColor != 0) g.setStroke(dp(1), strokeColor);
+                  return g;
+              }
+
+              void margin(View v, int l, int t, int r, int b) {
+                  ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+                  m.setMargins(l, t, r, b);
+                  v.setLayoutParams(m);
+              }
+
+              GradientDrawable tileBg() {
+                  GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF2A1A10, 0xFF0E0804});
+                  g.setCornerRadius(dp(17));
+                  g.setStroke(dp(1), 0x66FFA21F);
+                  return g;
+              }
+
+              GradientDrawable cardBg() {
+                  GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0x26FFFFFF, 0x08FFFFFF});
+                  float a = dp(16), b = dp(30);
+                  g.setCornerRadii(new float[]{a, a, b, b, a, a, b, b});
+                  g.setStroke(dp(1), 0x47FFA21F);
+                  return g;
+              }
+
+              StateListDrawable cardState() {
+                  StateListDrawable sl = new StateListDrawable();
+                  GradientDrawable pr = cardBg();
+                  pr.setColors(new int[]{0x55FFA21F, 0x22FFA21F});
+                  sl.addState(new int[]{android.R.attr.state_pressed}, pr);
+                  sl.addState(new int[]{}, cardBg());
+                  return sl;
+              }
+
+              void pressFx(View v) {
+                  v.setOnTouchListener((x, e) -> {
+                      int a = e.getActionMasked();
+                      if (a == MotionEvent.ACTION_DOWN) {
+                          x.animate().scaleX(.88f).scaleY(.88f).setDuration(90).start();
+                      } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                          x.animate().scaleX(1f).scaleY(1f).setDuration(280).setInterpolator(new OvershootInterpolator(3f)).start();
+                      }
+                      return false;
+                  });
+              }
+
+              Bitmap dotsBitmap() {
+                  if (dotsBmp != null) return dotsBmp;
+                  int s = dp(40);
+                  dotsBmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
+                  Canvas c = new Canvas(dotsBmp);
+                  Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  q.setColor(AMBER);
+                  float g = s / 4f;
+                  for (int r = 1; r <= 3; r++) for (int k = 1; k <= 3; k++) c.drawCircle(g * k, g * r, s * .06f, q);
+                  return dotsBmp;
+              }
+
+              // ---------- page 1 ----------
+              void buildPage1() {
+                  page1 = new FrameLayout(this);
+                  p1Col = new LinearLayout(this);
+                  p1Col.setOrientation(LinearLayout.VERTICAL);
+                  p1Col.setPadding(dp(22), 0, dp(22), 0);
+
+                  TextClock tc = new TextClock(this);
+                  tc.setFormat12Hour("hh:mm");
+                  tc.setFormat24Hour("HH:mm");
+                  tc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 76);
+                  tc.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
+                  tc.setTextColor(0xFFFFD79A);
+                  tc.setIncludeFontPadding(false);
+                  tc.setShadowLayer(dp(16), 0, 0, 0x99FFA21F);
+                  p1Col.addView(tc, new LinearLayout.LayoutParams(-2, -2));
+
+                  TextClock dt = new TextClock(this);
+                  dt.setFormat12Hour("EEEE, d MMM");
+                  dt.setFormat24Hour("EEEE, d MMM");
+                  dt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+                  dt.setTextColor(GOLD);
+                  dt.setLetterSpacing(.18f);
+                  dt.setIncludeFontPadding(false);
+                  LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-2, -2);
+                  dl.topMargin = dp(6);
+                  p1Col.addView(dt, dl);
+
+                  View rule = new View(this);
+                  rule.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{AMBER, 0x00FFA21F}));
+                  LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams((int) ((sw - dp(44)) * .72f), dp(1));
+                  rl.topMargin = dp(16);
+                  p1Col.addView(rule, rl);
+
+                  LinearLayout wbox = new LinearLayout(this);
+                  wbox.setOrientation(LinearLayout.VERTICAL);
+                  wbox.setPadding(dp(16), dp(14), dp(16), dp(14));
+                  GradientDrawable wg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0x2EFFFFFF, 0x0AFFFFFF});
+                  wg.setCornerRadius(dp(14));
+                  wg.setStroke(dp(1), 0x47FFA21F);
+                  wbox.setBackground(wg);
+                  TextView wt = tv("MULTIVERSE MODE", 14, CREAM, true);
+                  wt.setLetterSpacing(.15f);
+                  wbox.addView(wt);
+                  widGreet = tv("", 14, 0xCCFBEEDB, false);
+                  LinearLayout.LayoutParams g1 = new LinearLayout.LayoutParams(-2, -2);
+                  g1.topMargin = dp(5);
+                  wbox.addView(widGreet, g1);
+                  battTv = tv("Battery", 13, 0xFFFFA21F, false);
+                  LinearLayout.LayoutParams g2 = new LinearLayout.LayoutParams(-2, -2);
+                  g2.topMargin = dp(3);
+                  wbox.addView(battTv, g2);
+                  LinearLayout meter = new LinearLayout(this);
+                  meter.setOrientation(LinearLayout.HORIZONTAL);
+                  meter.setBackground(rr(0x1AFFFFFF, dp(3), 0));
+                  battFill = new View(this);
+                  battFill.setBackground(rr(AMBER, dp(3), 0));
+                  battRest = new View(this);
+                  meter.addView(battFill, new LinearLayout.LayoutParams(0, -1, 70));
+                  meter.addView(battRest, new LinearLayout.LayoutParams(0, -1, 30));
+                  LinearLayout.LayoutParams g3 = new LinearLayout.LayoutParams(-1, dp(3));
+                  g3.topMargin = dp(10);
+                  wbox.addView(meter, g3);
+                  LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(Math.min(dp(340), sw - dp(44)), -2);
+                  wl.topMargin = dp(18);
+                  p1Col.addView(wbox, wl);
+                  page1.addView(p1Col, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+
+
+                  dockWrap = new FrameLayout(this);
+                  dockWrap.setBackground(rr(0xCC0E0804, dp(28), 0x40FFA21F));
+                  dockScroll = new HorizontalScrollView(this);
+                  dockScroll.setHorizontalScrollBarEnabled(false);
+                  dockScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+                  dock = new LinearLayout(this);
+                  dock.setOrientation(LinearLayout.HORIZONTAL);
+                  dock.setPadding(dp(12), dp(12), dp(8), dp(8));
+                  dockScroll.addView(dock, new FrameLayout.LayoutParams(-2, -2));
+                  dockWrap.addView(dockScroll, new FrameLayout.LayoutParams(-1, -2));
+                  page1.addView(dockWrap, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+
+                  hintTv = tv("\u2303  SWIPE UP", 11, GOLD, true);
+                  hintTv.setLetterSpacing(.3f);
+                  hintTv.setAlpha(.7f);
+                  page1.addView(hintTv, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+              }
+
+              View dockCell(final int idx) {
+                  final App a = byKey.get(favs.get(idx));
+                  LinearLayout c = new LinearLayout(this);
+                  c.setOrientation(LinearLayout.VERTICAL);
+                  c.setGravity(Gravity.CENTER_HORIZONTAL);
+                  ImageView iv = new ImageView(this);
+                  iv.setImageBitmap(a.icon);
+                  iv.setPadding(dp(6), dp(6), dp(6), dp(6));
+                  iv.setBackground(tileBg());
+                  c.addView(iv, new LinearLayout.LayoutParams(dp(52), dp(52)));
+                  TextView t = tv(a.label, 10.5f, CREAM, false);
+                  t.setSingleLine();
+                  t.setEllipsize(TextUtils.TruncateAt.END);
+                  t.setGravity(Gravity.CENTER);
+                  t.setPadding(0, dp(4), 0, 0);
+                  c.addView(t, new LinearLayout.LayoutParams(dp(58), -2));
+                  pressFx(c);
+                  c.setOnClickListener(v -> launch(a, v));
+                  c.setOnLongClickListener(v -> {
+                      v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                      openPicker(idx);
+                      return true;
+                  });
+                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(60), -2);
+                  lp.rightMargin = dp(6);
+                  c.setLayoutParams(lp);
+                  return c;
+              }
+
+              View allCell() {
+                  LinearLayout c = new LinearLayout(this);
+                  c.setOrientation(LinearLayout.VERTICAL);
+                  c.setGravity(Gravity.CENTER_HORIZONTAL);
+                  ImageView iv = new ImageView(this);
+                  iv.setImageBitmap(dotsBitmap());
+                  iv.setPadding(dp(6), dp(6), dp(6), dp(6));
+                  iv.setBackground(tileBg());
+                  c.addView(iv, new LinearLayout.LayoutParams(dp(52), dp(52)));
+                  TextView t = tv("All apps", 10.5f, CREAM, false);
+                  t.setGravity(Gravity.CENTER);
+                  t.setPadding(0, dp(4), 0, 0);
+                  c.addView(t, new LinearLayout.LayoutParams(dp(58), -2));
+                  pressFx(c);
+                  c.setOnClickListener(v -> openPicker(-1));
+                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(60), -2);
+                  lp.rightMargin = dp(6);
+                  c.setLayoutParams(lp);
+                  return c;
+              }
+
+              // ---------- page 2 ----------
+              void buildPage2() {
+                  page2 = new FrameLayout(this);
+                  wires = new WiresView(this);
+                  page2.addView(wires, new FrameLayout.LayoutParams(-1, -1));
+
+                  int listLeft = (int) (sw * .47f);
+                  list = new ScrollView(this);
+                  list.setOverScrollMode(View.OVER_SCROLL_NEVER);
+                  list.setVerticalScrollBarEnabled(false);
+                  list.setClipToPadding(false);
+                  listBox = new LinearLayout(this);
+                  listBox.setOrientation(LinearLayout.VERTICAL);
+                  list.addView(listBox, new FrameLayout.LayoutParams(-1, -2));
+                  FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(sw - listLeft, -1);
+                  ll.leftMargin = listLeft;
+                  page2.addView(list, ll);
+                  list.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+                      cascade();
+                      wires.invalidate();
+                  });
+
+                  leftCol = new LinearLayout(this);
+                  leftCol.setOrientation(LinearLayout.VERTICAL);
+                  greetTv = tv("Gud Evening,", 14, AMBER, true);
+                  greetTv.setLetterSpacing(.04f);
+                  leftCol.addView(greetTv);
+                  nameTv = tv(sp.getString("name", "Loki"), 34, CREAM, true);
+                  LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-2, -2);
+                  nl.topMargin = dp(2);
+                  nl.bottomMargin = dp(8);
+                  leftCol.addView(nameTv, nl);
+                  nameTv.setOnClickListener(v -> editText("Naam badlo", "name", "Loki", nameTv, ""));
+                  cityTv = tv("\u25CF  " + sp.getString("city", "Vizag"), 13, CREAM, true);
+                  cityTv.setPadding(dp(12), dp(6), dp(14), dp(6));
+                  GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0x26FFFFFF, 0x08FFFFFF});
+                  cg.setCornerRadius(dp(20));
+                  cg.setStroke(dp(1), 0x4DFFA21F);
+                  cityTv.setBackground(cg);
+                  cityTv.setOnClickListener(v -> editText("Shehar badlo", "city", "Vizag", cityTv, "\u25CF  "));
+                  leftCol.addView(cityTv, new LinearLayout.LayoutParams(-2, -2));
+                  ring = new RingView(this);
+                  LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(dp(140), dp(140));
+                  rl.topMargin = dp(24);
+                  leftCol.addView(ring, rl);
+                  page2.addView(leftCol, new FrameLayout.LayoutParams(listLeft - dp(14), -2));
+
+                  backWrap = new FrameLayout(this);
+                  View bar = new View(this);
+                  bar.setBackground(rr(0x80FFA21F, dp(3), 0));
+                  backWrap.addView(bar, new FrameLayout.LayoutParams(dp(40), dp(5), Gravity.CENTER));
+                  backWrap.setOnClickListener(v -> pager.settle(0));
+                  page2.addView(backWrap, new FrameLayout.LayoutParams(dp(110), dp(34), Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+              }
+
+              View card(final int idx) {
+                  final boolean all = idx < 0;
+                  final App a = all ? null : byKey.get(favs.get(idx));
+                  LinearLayout c = new LinearLayout(this) {
+                      @Override
+                      public boolean hasOverlappingRendering() { return false; }
+                  };
+                  c.setOrientation(LinearLayout.HORIZONTAL);
+                  c.setGravity(Gravity.CENTER_VERTICAL);
+                  c.setPadding(dp(8), 0, dp(12), 0);
+                  c.setBackground(cardState());
+                  ImageView iv = new ImageView(this);
+                  iv.setImageBitmap(all ? dotsBitmap() : a.icon);
+                  int pd = dp(6);
+                  iv.setPadding(pd, pd, pd, pd);
+                  GradientDrawable og = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF2A1A10, 0xFF0E0804});
+                  og.setShape(GradientDrawable.OVAL);
+                  og.setStroke(dp(1), 0x66FFA21F);
+                  iv.setBackground(og);
+                  c.addView(iv, new LinearLayout.LayoutParams(dp(44), dp(44)));
+                  TextView t = tv(all ? "All apps" : a.label, 15.5f, CREAM, true);
+                  t.setSingleLine();
+                  t.setEllipsize(TextUtils.TruncateAt.END);
+                  LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
+                  tl.leftMargin = dp(10);
+                  c.addView(t, tl);
+                  c.setOnClickListener(v -> {
+                      if (all) openPicker(-1);
+                      else launch(a, v);
+                  });
+                  if (!all) {
+                      c.setOnLongClickListener(v -> {
+                          v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                          openPicker(idx);
+                          return true;
+                      });
+                  }
+                  return c;
+              }
+
+              void cascade() {
+                  if (list == null || cards.isEmpty()) return;
+                  int vh = list.getHeight();
+                  if (vh == 0) return;
+                  int sy = list.getScrollY();
+                  int boxTop = listBox.getTop();
+                  for (int i = 0; i < cards.size(); i++) {
+                      View c = cards.get(i);
+                      float cy = boxTop + c.getTop() + c.getHeight() / 2f - sy;
+                      float t = Math.max(0f, Math.min(1f, cy / vh));
+                      float e = Math.max(0f, Math.min(1f, introT * 1.7f - i * 0.09f));
+                      e = 1f - (1f - e) * (1f - e) * (1f - e);
+                      if (c.getPivotY() != c.getHeight() / 2f) {
+                          c.setPivotX(0);
+                          c.setPivotY(c.getHeight() / 2f);
+                      }
+                      c.setTranslationX(-dp(6) + t * dp(42) + (1f - e) * dp(60));
+                      float s = 1f - t * 0.05f;
+                      c.setScaleX(s);
+                      c.setScaleY(s);
+                      float aTop = Math.max(0f, Math.min(1f, (cy - insetTop - dp(20)) / dp(70)));
+                      float aBot = Math.max(0f, Math.min(1f, (vh - cy - dp(40)) / dp(110)));
+                      c.setAlpha(Math.min(aTop, aBot) * e);
+                  }
+              }
+
+              // ---------- picker sheet ----------
+              void buildSheet() {
+                  sheetRoot = new FrameLayout(this);
+                  sheetRoot.setVisibility(View.GONE);
+                  scrim = new View(this);
+                  scrim.setBackgroundColor(0x99000000);
+                  scrim.setOnClickListener(v -> closePicker());
+                  sheetRoot.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+                  sheetBox = new LinearLayout(this);
+                  sheetBox.setOrientation(LinearLayout.VERTICAL);
+                  sheetBox.setPadding(dp(16), dp(12), dp(16), dp(12));
+                  GradientDrawable sg = new GradientDrawable();
+                  sg.setColor(0xF50E0804);
+                  float r = dp(28);
+                  sg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+                  sg.setStroke(dp(1), 0x59FFA21F);
+                  sheetBox.setBackground(sg);
+                  sheetBox.setClickable(true);
+                  LinearLayout head = new LinearLayout(this);
+                  head.setOrientation(LinearLayout.HORIZONTAL);
+                  head.setGravity(Gravity.CENTER);
+                  sheetTitle = tv("", 16, CREAM, true);
+                  sheetTitle.setLetterSpacing(.05f);
+                  LinearLayout.LayoutParams stl = new LinearLayout.LayoutParams(-2, -2);
+                  stl.leftMargin = dp(10);
+                  head.addView(sheetTitle, stl);
+                  sheetBox.addView(head, new LinearLayout.LayoutParams(-1, -2));
+                  ScrollView sv = new ScrollView(this);
+                  sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+                  sv.setVerticalScrollBarEnabled(false);
+                  grid = new GridLayout(this);
+                  grid.setColumnCount(4);
+                  sv.addView(grid, new FrameLayout.LayoutParams(-1, -2));
+                  LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, 0, 1f);
+                  sl.topMargin = dp(10);
+                  sheetBox.addView(sv, sl);
+                  sheetRoot.addView(sheetBox, new FrameLayout.LayoutParams(-1, (int) (sh * .64f), Gravity.BOTTOM));
+                  root.addView(sheetRoot, new FrameLayout.LayoutParams(-1, -1));
+              }
+
+              void fillGrid() {
+                  grid.removeAllViews();
+                  int cw = (sw - dp(32)) / 4;
+                  for (final App a : apps) {
+                      LinearLayout c = new LinearLayout(this);
+                      c.setOrientation(LinearLayout.VERTICAL);
+                      c.setGravity(Gravity.CENTER_HORIZONTAL);
+                      c.setPadding(0, dp(6), 0, dp(6));
+                      ImageView iv = new ImageView(this);
+                      iv.setImageBitmap(a.icon);
+                      c.addView(iv, new LinearLayout.LayoutParams(dp(50), dp(50)));
+                      TextView t = tv(a.label, 11, CREAM, false);
+                      t.setSingleLine();
+                      t.setEllipsize(TextUtils.TruncateAt.END);
+                      t.setGravity(Gravity.CENTER);
+                      t.setPadding(dp(2), dp(4), dp(2), 0);
+                      c.addView(t, new LinearLayout.LayoutParams(cw - dp(4), -2));
+                      pressFx(c);
+                      c.setOnClickListener(v -> {
+                          if (pickIdx >= 0) doReplace(a);
+                          else {
+                              closePicker();
+                              launch(a, v);
+                          }
+                      });
+                      GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+                      lp.width = cw;
+                      lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                      grid.addView(c, lp);
+                  }
+                  gridDirty = false;
+              }
+
+              void openPicker(int idx) {
+                  pickIdx = idx;
+                  if (idx >= 0 && idx < favs.size() && byKey.get(favs.get(idx)) != null) {
+                      sheetTitle.setText(byKey.get(favs.get(idx)).label + " ko badlo");
+                  } else {
+                      sheetTitle.setText("Saare apps");
+                  }
+                  if (gridDirty) fillGrid();
+                  sheetRoot.setVisibility(View.VISIBLE);
+                  sheetOpen = true;
+                  scrim.setAlpha(0f);
+                  scrim.animate().alpha(1f).setDuration(250).start();
+                  sheetBox.setTranslationY(sh);
+                  sheetBox.animate().translationY(0f).setDuration(420).setInterpolator(new PathInterpolator(.2f, .9f, .2f, 1f)).start();
+              }
+
+              void closePicker() {
+                  if (!sheetOpen) return;
+                  sheetOpen = false;
+                  scrim.animate().alpha(0f).setDuration(220).start();
+                  sheetBox.animate().translationY(sh).setDuration(300).setInterpolator(new PathInterpolator(.5f, 0f, .8f, .3f)).withEndAction(() -> {
+                      if (!sheetOpen) sheetRoot.setVisibility(View.GONE);
+                  }).start();
+              }
+
+              void doReplace(App a) {
+                  if (pickIdx < 0 || pickIdx >= favs.size()) return;
+                  String k = a.cn.flattenToString();
+                  int j = favs.indexOf(k);
+                  String old = favs.get(pickIdx);
+                  favs.set(pickIdx, k);
+                  if (j >= 0 && j != pickIdx) favs.set(j, old);
+                  saveFavs();
+                  rebuildFavUi();
+                  closePicker();
+              }
+
+              // ---------- apps ----------
+              void loadApps() {
+                  new Thread(() -> {
+                      PackageManager pm = getPackageManager();
+                      Intent i = new Intent(Intent.ACTION_MAIN, null);
+                      i.addCategory(Intent.CATEGORY_LAUNCHER);
+                      List<ResolveInfo> l = pm.queryIntentActivities(i, 0);
+                      int sz = Math.max(96, Math.round(density * 52));
+                      final ArrayList<App> out = new ArrayList<>();
+                      for (ResolveInfo ri : l) {
+                          try {
+                              if (ri.activityInfo.packageName.equals(getPackageName())) continue;
+                              App a = new App();
+                              a.cn = new ComponentName(ri.activityInfo.packageName, ri.activityInfo.name);
+                              a.label = String.valueOf(ri.loadLabel(pm));
+                              a.icon = toBitmap(ri.loadIcon(pm), sz);
+                              out.add(a);
+                          } catch (Exception e) {
+                          }
+                      }
+                      Collections.sort(out, new Comparator<App>() {
+                          @Override
+                          public int compare(App x, App y) { return x.label.compareToIgnoreCase(y.label); }
+                      });
+                      ui.post(() -> {
+                          apps = out;
+                          byKey.clear();
+                          for (App a : out) byKey.put(a.cn.flattenToString(), a);
+                          ensureFavs();
+                          gridDirty = true;
+                          rebuildFavUi();
+                      });
+                  }).start();
+              }
+
+              Bitmap toBitmap(Drawable d, int sz) {
+                  Bitmap b = Bitmap.createBitmap(sz, sz, Bitmap.Config.ARGB_8888);
+                  Canvas c = new Canvas(b);
+                  d.setBounds(0, 0, sz, sz);
+                  d.draw(c);
+                  return b;
+              }
+
+              ArrayList<Intent> defaultIntents() {
+                  ArrayList<Intent> r = new ArrayList<>();
+                  r.add(new Intent(Intent.ACTION_DIAL));
+                  String[] cats = {Intent.CATEGORY_APP_MESSAGING, Intent.CATEGORY_APP_BROWSER};
+                  for (String c : cats) r.add(new Intent(Intent.ACTION_MAIN).addCategory(c));
+                  r.add(new Intent(MediaStore.ACTION_IMAGE_CAPTURE));
+                  String[] more = {Intent.CATEGORY_APP_GALLERY, Intent.CATEGORY_APP_MAPS, Intent.CATEGORY_APP_MUSIC,
+                          Intent.CATEGORY_APP_EMAIL, Intent.CATEGORY_APP_CONTACTS, Intent.CATEGORY_APP_CALENDAR,
+                          Intent.CATEGORY_APP_CALCULATOR};
+                  for (String c : more) r.add(new Intent(Intent.ACTION_MAIN).addCategory(c));
+                  r.add(new Intent(Settings.ACTION_SETTINGS));
+                  return r;
+              }
+
+              void ensureFavs() {
+                  favs.clear();
+                  String s = sp.getString("favs", "");
+                  if (s.length() > 0) {
+                      for (String k : s.split("\\|")) if (byKey.containsKey(k) && !favs.contains(k)) favs.add(k);
+                  }
+                  if (favs.size() < FAV_N) {
+                      PackageManager pm = getPackageManager();
+                      for (Intent in : defaultIntents()) {
+                          if (favs.size() >= FAV_N) break;
+                          try {
+                              ResolveInfo ri = pm.resolveActivity(in, 0);
+                              if (ri == null || ri.activityInfo == null) continue;
+                              String pkg = ri.activityInfo.packageName;
+                              if (pkg.equals("android")) continue;
+                              for (App a : apps) {
+                                  if (a.cn.getPackageName().equals(pkg)) {
+                                      String k = a.cn.flattenToString();
+                                      if (!favs.contains(k)) favs.add(k);
+                                      break;
+                                  }
+                              }
+                          } catch (Exception e) {
+                          }
+                      }
+                  }
+                  for (App a : apps) {
+                      if (favs.size() >= FAV_N) break;
+                      String k = a.cn.flattenToString();
+                      if (!favs.contains(k)) favs.add(k);
+                  }
+                  saveFavs();
+              }
+
+              void saveFavs() {
+                  sp.edit().putString("favs", TextUtils.join("|", favs)).apply();
+              }
+
+              void rebuildFavUi() {
+                  if (dock == null) return;
+                  dock.removeAllViews();
+                  listBox.removeAllViews();
+                  cards.clear();
+                  int cw = sw - (int) (sw * .47f) - dp(48);
+                  for (int i = 0; i < favs.size(); i++) {
+                      dock.addView(dockCell(i));
+                      View c = card(i);
+                      cards.add(c);
+                      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(cw, dp(60));
+                      lp.bottomMargin = dp(13);
+                      listBox.addView(c, lp);
+                  }
+                  dock.addView(allCell());
+                  View ac = card(-1);
+                  cards.add(ac);
+                  LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(cw, dp(60));
+                  lp2.bottomMargin = dp(13);
+                  listBox.addView(ac, lp2);
+                  list.post(() -> {
+                      cascade();
+                      wires.invalidate();
+                  });
+              }
+
+              void launch(App a, View v) {
+                  Intent i = new Intent(Intent.ACTION_MAIN);
+                  i.addCategory(Intent.CATEGORY_LAUNCHER);
+                  i.setComponent(a.cn);
+                  i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                  try {
+                      Bundle o = null;
+                      if (v != null) o = ActivityOptions.makeScaleUpAnimation(v, 0, 0, v.getWidth(), v.getHeight()).toBundle();
+                      startActivity(i, o);
+                  } catch (Exception e) {
+                      Toast.makeText(this, "App nahi khul raha", Toast.LENGTH_SHORT).show();
+                  }
+              }
+
+              // ---------- text, tips, mascot ----------
+              void editText(String title, final String key, String def, final TextView target, final String prefix) {
+                  final EditText e = new EditText(this);
+                  e.setSingleLine();
+                  e.setText(sp.getString(key, def));
+                  e.setSelection(e.getText().length());
+                  new AlertDialog.Builder(this).setTitle(title).setView(e)
+                          .setPositiveButton("Save", (d, w) -> {
+                              String s = e.getText().toString().trim();
+                              if (s.length() == 0) s = def;
+                              sp.edit().putString(key, s).apply();
+                              target.setText(prefix + s);
+                          })
+                          .setNegativeButton("Cancel", null).show();
+              }
+
+              // ---------- smile-watch buddy (yellow, walks around, tap = time) ----------
+              Runnable hideBubble = new Runnable() {
+                  @Override
+                  public void run() {
+                      bubble.animate().alpha(0f).scaleX(.7f).scaleY(.7f).setDuration(220)
+                              .withEndAction(() -> bubble.setVisibility(View.GONE)).start();
+                  }
+              };
+
+              void showTimeBubble(float cx, float top) {
+                  Date d = new Date();
+                  bubT.setText(new SimpleDateFormat("h:mm a", Locale.getDefault()).format(d));
+                  bubD.setText(new SimpleDateFormat("EEEE \u00B7 d MMM", Locale.getDefault()).format(d).toUpperCase(Locale.getDefault()));
+                  ui.removeCallbacks(hideBubble);
+                  bubble.setVisibility(View.VISIBLE);
+                  bubble.measure(View.MeasureSpec.makeMeasureSpec(sw - dp(16), View.MeasureSpec.AT_MOST),
+                          View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                  int bw = bubble.getMeasuredWidth(), bh = bubble.getMeasuredHeight();
+                  float x = Math.max(dp(8), Math.min(sw - bw - dp(8), cx - bw / 2f));
+                  float y = top - bh - dp(6);
+                  bubble.setTranslationX(x);
+                  bubble.setTranslationY(y);
+                  bubble.setPivotX(cx - x);
+                  bubble.setPivotY(bh);
+                  bubble.setAlpha(0f);
+                  bubble.setScaleX(.6f);
+                  bubble.setScaleY(.6f);
+                  bubble.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(280)
+                          .setInterpolator(new OvershootInterpolator(2.2f)).start();
+                  ui.postDelayed(hideBubble, 3300);
+              }
+
+              // ---------- insets, lifecycle ----------
+              void applyInsets() {
+                  if (p1Col == null) return;
+                  margin(p1Col, 0, insetTop + dp(30), 0, 0);
+                  margin(dockWrap, dp(14), 0, dp(14), insetBottom + dp(16));
+                  margin(hintTv, 0, 0, 0, insetBottom + dp(16) + dp(104));
+                  margin(leftCol, dp(18), insetTop + dp(46), 0, 0);
+                  margin(backWrap, 0, insetTop, 0, 0);
+                  list.setPadding(0, insetTop + dp(76), 0, insetBottom + dp(220));
+                  cascade();
+                  wires.invalidate();
+              }
+
+              void updateGreeting() {
+                  int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+                  greetTv.setText(h < 12 ? "Gud Morning," : h < 17 ? "Gud Afternoon," : "Gud Evening,");
+                  widGreet.setText(h < 12 ? "Subah ka mission shuru" : h < 17 ? "Din ka mission chalu" : "Raat ki nigrani on");
+              }
+
+              void updateBattery() {
+                  Intent b = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                  if (b == null) return;
+                  int l = b.getIntExtra("level", -1), sc = b.getIntExtra("scale", 100);
+                  int pct = (l < 0 || sc <= 0) ? 0 : Math.round(l * 100f / sc);
+                  battTv.setText("Battery " + pct + "%");
+                  LinearLayout.LayoutParams a = (LinearLayout.LayoutParams) battFill.getLayoutParams();
+                  a.weight = Math.max(1, pct);
+                  battFill.setLayoutParams(a);
+                  LinearLayout.LayoutParams r = (LinearLayout.LayoutParams) battRest.getLayoutParams();
+                  r.weight = Math.max(1, 100 - pct);
+                  battRest.setLayoutParams(r);
+              }
+
+              ObjectHint hint = new ObjectHint();
+
+              class ObjectHint {
+                  ValueAnimator va;
+
+                  void start() {
+                      if (va != null) return;
+                      va = ValueAnimator.ofFloat(0f, 1f);
+                      va.setDuration(1000);
+                      va.setRepeatCount(ValueAnimator.INFINITE);
+                      va.setRepeatMode(ValueAnimator.REVERSE);
+                      va.addUpdateListener(a -> hintTv.setTranslationY(-dp(7) * (Float) a.getAnimatedValue()));
+                      va.start();
+                  }
+
+                  void stop() {
+                      if (va != null) {
+                          va.cancel();
+                          va = null;
+                      }
+                  }
+              }
+
+              Runnable tick = new Runnable() {
+                  @Override
+                  public void run() {
+                      if (paused) return;
+                      if (pager != null && pager.off > 0.02f && ring != null) ring.invalidate();
+                      ui.postDelayed(this, 100);
+                  }
+              };
+
+              BroadcastReceiver pkgRx = new BroadcastReceiver() {
+                  @Override
+                  public void onReceive(Context c, Intent i) { loadApps(); }
+              };
+
+              @Override
+              protected void onStart() {
+                  super.onStart();
+                  IntentFilter f = new IntentFilter();
+                  f.addAction(Intent.ACTION_PACKAGE_ADDED);
+                  f.addAction(Intent.ACTION_PACKAGE_REMOVED);
+                  f.addAction(Intent.ACTION_PACKAGE_REPLACED);
+                  f.addDataScheme("package");
+                  if (Build.VERSION.SDK_INT >= 33) registerReceiver(pkgRx, f, Context.RECEIVER_EXPORTED);
+                  else registerReceiver(pkgRx, f);
+              }
+
+              @Override
+              protected void onStop() {
+                  super.onStop();
+                  try {
+                      unregisterReceiver(pkgRx);
+                  } catch (Exception e) {
+                  }
+              }
+
+              @Override
+              protected void onResume() {
+                  super.onResume();
+                  paused = false;
+                  bg.resume();
+                  buddy.setRunning(true);
+                  updateGreeting();
+                  updateBattery();
+                  hint.start();
+                  ui.removeCallbacks(tick);
+                  ui.post(tick);
+              }
+
+              @Override
+              protected void onPause() {
+                  super.onPause();
+                  paused = true;
+                  bg.running = false;
+                  buddy.setRunning(false);
+                  hint.stop();
+                  ui.removeCallbacks(tick);
+              }
+
+              @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  if (sheetOpen) closePicker();
+                  if (pager != null) pager.settle(0);
+                  if (list != null) list.smoothScrollTo(0, 0);
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (sheetOpen) closePicker();
+                  else if (pager.off > 0.5f) pager.settle(0);
+              }
+
+              void offChanged(float off) {
+                  bg.page = off;
+                  if (off > 0.3f && !introPlayed) {
+                      introPlayed = true;
+                      playIntro();
+                  }
+                  if (off < 0.02f) {
+                      if (introPlayed) {
+                          introPlayed = false;
+                          introT = 0f;
+                          cascade();
+                      }
+                      if (flowAnim != null) flowAnim.cancel();
+                  } else if (flowAnim == null || !flowAnim.isRunning()) {
+                      startFlow();
+                  }
+              }
+
+              void startFlow() {
+                  flowAnim = ValueAnimator.ofFloat(0f, 1f);
+                  flowAnim.setDuration(1800);
+                  flowAnim.setRepeatCount(ValueAnimator.INFINITE);
+                  flowAnim.setInterpolator(new LinearInterpolator());
+                  flowAnim.addUpdateListener(a -> {
+                      wires.phase = (Float) a.getAnimatedValue();
+                      wires.invalidate();
+                  });
+                  flowAnim.start();
+              }
+
+              void playIntro() {
+                  if (introAnim != null) introAnim.cancel();
+                  introT = 0f;
+                  introAnim = ValueAnimator.ofFloat(0f, 1f);
+                  introAnim.setDuration(900);
+                  introAnim.setInterpolator(new LinearInterpolator());
+                  introAnim.addUpdateListener(a -> {
+                      introT = (Float) a.getAnimatedValue();
+                      cascade();
+                      wires.invalidate();
+                  });
+                  introAnim.start();
+              }
+
+              // ---------- pager ----------
+              class Pager extends FrameLayout {
+                  float off, downY, startOff;
+                  boolean drag;
+                  VelocityTracker vt;
+                  ValueAnimator anim;
+                  float downX;
+                  int slop;
+
+                  Pager(Context c) {
+                      super(c);
+                      slop = ViewConfiguration.get(c).getScaledTouchSlop();
+                  }
+
+                  @Override
+                  protected void onSizeChanged(int w, int h, int ow, int oh) {
+                      super.onSizeChanged(w, h, ow, oh);
+                      setOff(off);
+                  }
+
+                  void setOff(float o) {
+                      off = Math.max(0f, Math.min(1f, o));
+                      int h = getHeight();
+                      page1.setTranslationY(-off * h * .28f);
+                      page1.setAlpha(1f - off * .85f);
+                      page2.setTranslationY((1f - off) * h);
+                      page1.setVisibility(off >= .999f ? INVISIBLE : VISIBLE);
+                      page2.setVisibility(off <= .001f ? INVISIBLE : VISIBLE);
+                      offChanged(off);
+                  }
+
+                  void setLayers(boolean on) {
+                      page1.setLayerType(on ? LAYER_TYPE_HARDWARE : LAYER_TYPE_NONE, null);
+                      page2.setLayerType(on ? LAYER_TYPE_HARDWARE : LAYER_TYPE_NONE, null);
+                  }
+
+                  void settle(int target) {
+                      if (anim != null) anim.cancel();
+                      setLayers(true);
+                      anim = ValueAnimator.ofFloat(off, target);
+                      anim.setDuration((long) (260 + 420 * Math.abs(target - off)));
+                      anim.setInterpolator(new PathInterpolator(.2f, .8f, .2f, 1f));
+                      anim.addUpdateListener(a -> setOff((Float) a.getAnimatedValue()));
+                      anim.addListener(new AnimatorListenerAdapter() {
+                          @Override
+                          public void onAnimationEnd(Animator a) { setLayers(false); }
+                      });
+                      anim.start();
+                  }
+
+                  void startDrag(float y) {
+                      drag = true;
+                      downY = y;
+                      startOff = off;
+                      if (vt != null) vt.recycle();
+                      vt = VelocityTracker.obtain();
+                      setLayers(true);
+                  }
+
+                  @Override
+                  public boolean onInterceptTouchEvent(MotionEvent e) {
+                      switch (e.getActionMasked()) {
+                          case MotionEvent.ACTION_DOWN:
+                              downX = e.getX();
+                              downY = e.getY();
+                              drag = false;
+                              if (anim != null && anim.isRunning()) {
+                                  anim.cancel();
+                                  startDrag(e.getY());
+                                  return true;
+                              }
+                              return false;
+                          case MotionEvent.ACTION_MOVE:
+                              float dx = e.getX() - downX, dy = e.getY() - downY;
+                              if (Math.abs(dy) > slop && Math.abs(dy) > Math.abs(dx) * 1.2f) {
+                                  boolean ok = (off < .5f && dy < 0) || (off >= .5f && dy > 0 && list.getScrollY() <= 0);
+                                  if (ok) {
+                                      startDrag(e.getY());
+                                      return true;
+                                  }
+                              }
+                              return false;
+                          default:
+                              return false;
+                      }
+                  }
+
+                  @Override
+                  public boolean onTouchEvent(MotionEvent e) {
+                      if (!drag) return e.getActionMasked() == MotionEvent.ACTION_DOWN;
+                      vt.addMovement(e);
+                      switch (e.getActionMasked()) {
+                          case MotionEvent.ACTION_MOVE:
+                              setOff(startOff - (e.getY() - downY) / Math.max(1, getHeight()));
+                              break;
+                          case MotionEvent.ACTION_UP:
+                          case MotionEvent.ACTION_CANCEL:
+                              vt.computeCurrentVelocity(1000);
+                              float v = vt.getYVelocity();
+                              vt.recycle();
+                              vt = null;
+                              drag = false;
+                              int target = Math.abs(v) > 900 ? (v < 0 ? 1 : 0) : (off > .5f ? 1 : 0);
+                              settle(target);
+                              break;
+                          default:
+                              break;
+                      }
+                      return true;
+                  }
+              }
+
+              // ---------- smile-watch buddy ----------
+              class WatchBuddy extends View {
+                  Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  RectF rf = new RectF();
+                  Path smile = new Path();
+                  Shader faceSh;
+                  Calendar cal = Calendar.getInstance();
+                  float x, y, tx, ty;
+                  int dir = 1, page = -1;
+                  boolean walking, ready, running = true, hidden;
+                  long last, talkUntil, jumpAt = -10000, spinUntil, waveUntil, hurryUntil, nextAt;
+
+                  WatchBuddy(Context c) {
+                      super(c);
+                      setClickable(true);
+                      smile.moveTo(20, 37);
+                      smile.quadTo(32, 51, 44, 37);
+                      faceSh = new RadialGradient(22f, 22f, 40f, new int[]{0xFFFFF6B0, 0xFFFFD84A, 0xFFF0A800},
+                              new float[]{0f, .55f, 1f}, Shader.TileMode.CLAMP);
+                      setOnClickListener(v -> tapped());
+                  }
+
+                  Runnable stepper = new Runnable() {
+                      @Override
+                      public void run() {
+                          if (!running) return;
+                          step(SystemClock.uptimeMillis());
+                          postOnAnimation(this);
+                      }
+                  };
+
+                  void setRunning(boolean r) {
+                      running = r;
+                      last = 0;
+                      removeCallbacks(stepper);
+                      if (r) postOnAnimation(stepper);
+                  }
+
+                  @Override
+                  protected void onSizeChanged(int w, int h, int ow, int oh) {
+                      setPivotX(w / 2f);
+                      setPivotY(h / 2f);
+                  }
+
+                  float[] zone() {
+                      int W = root.getWidth(), H = root.getHeight();
+                      if (pager != null && pager.off > .5f) {
+                          return new float[]{dp(8), Math.max(dp(24), W * .44f - dp(72)), H * .52f,
+                                  Math.max(H * .52f + dp(10), H - insetBottom - dp(110))};
+                      }
+                      return new float[]{dp(10), Math.max(dp(24), W - dp(74)), H * .5f,
+                              Math.max(H * .5f + dp(10), H - insetBottom - dp(250))};
+                  }
+
+                  void pick() {
+                      float[] z = zone();
+                      tx = z[0] + (float) Math.random() * (z[1] - z[0]);
+                      ty = z[2] + (float) Math.random() * (z[3] - z[2]);
+                  }
+
+                  void tapped() {
+                      long now = SystemClock.uptimeMillis();
+                      talkUntil = now + 3300;
+                      spinUntil = now + 900;
+                      jumpAt = now;
+                      walking = false;
+                      waveUntil = 0;
+                      nextAt = now + 4100;
+                      performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                      showTimeBubble(x + dp(32), y);
+                  }
+
+                  void step(long now) {
+                      float dt = Math.min(.05f, (now - (last == 0 ? now : last)) / 1000f);
+                      last = now;
+                      int W = root.getWidth(), H = root.getHeight();
+                      if (W == 0 || H == 0) return;
+                      if (!ready) {
+                          float[] z = zone();
+                          x = z[0] + (z[1] - z[0]) * .3f;
+                          y = z[2] + (z[3] - z[2]) * .4f;
+                          pick();
+                          ready = true;
+                          nextAt = now + 700;
+                      }
+                      int pg = (pager != null && pager.off > .5f) ? 1 : 0;
+                      if (page != pg) {
+                          page = pg;
+                          pick();
+                          hurryUntil = now + 4500;
+                          if (now >= talkUntil) {
+                              walking = true;
+                              waveUntil = 0;
+                          }
+                      }
+                      boolean hide = sheetOpen;
+                      if (hide != hidden) {
+                          hidden = hide;
+                          setAlpha(hide ? 0f : 1f);
+                          setClickable(!hide);
+                      }
+                      if (now >= talkUntil) {
+                          if (walking) {
+                              float dx = tx - x, dy = ty - y, dist = (float) Math.hypot(dx, dy);
+                              if (dist < dp(3)) {
+                                  walking = false;
+                                  nextAt = now + 1400 + (long) (Math.random() * 2600);
+                                  if (Math.random() < .45) waveUntil = now + 1800;
+                              } else {
+                                  float sp = (now < hurryUntil ? 150f : 58f) * density * dt;
+                                  float k = Math.min(1f, sp / dist);
+                                  x += dx * k;
+                                  y += dy * k;
+                                  if (Math.abs(dx) > dp(2)) dir = dx < 0 ? -1 : 1;
+                              }
+                          } else if (now > nextAt) {
+                              pick();
+                              walking = true;
+                              waveUntil = 0;
+                          }
+                      }
+                      setTranslationX(x);
+                      setTranslationY(y);
+                      setScaleX(dir);
+                      invalidate();
+                  }
+
+                  void leg(Canvas c, float lx, float shoeCx, float ang) {
+                      c.save();
+                      c.rotate(ang, lx + 3.5f, 58);
+                      p.setStyle(Paint.Style.FILL);
+                      p.setColor(0xFF8A4A12);
+                      rf.set(lx, 58, lx + 7, 75);
+                      c.drawRoundRect(rf, 3.5f, 3.5f, p);
+                      p.setColor(0xFF3A1A04);
+                      rf.set(shoeCx - 7, 73, shoeCx + 7, 81);
+                      c.drawOval(rf, p);
+                      c.restore();
+                  }
+
+                  void arm(Canvas c, float ax, float ang) {
+                      c.save();
+                      c.rotate(ang, ax + 3, 30);
+                      rf.set(ax, 30, ax + 6, 47);
+                      p.setStyle(Paint.Style.FILL);
+                      p.setColor(0xFFFFD84A);
+                      c.drawRoundRect(rf, 3, 3, p);
+                      p.setStyle(Paint.Style.STROKE);
+                      p.setStrokeWidth(1.2f);
+                      p.setColor(0xFFD99A00);
+                      c.drawRoundRect(rf, 3, 3, p);
+                      p.setStyle(Paint.Style.FILL);
+                      p.setColor(0xFFFFF6E0);
+                      c.drawCircle(ax + 3, 49, 4, p);
+                      c.restore();
+                  }
+
+                  @Override
+                  protected void onDraw(Canvas c) {
+                      long now = SystemClock.uptimeMillis();
+                      float t = now / 1000f, u = getWidth() / 64f;
+                      boolean talk = now < talkUntil, spin = now < spinUntil, wave = now < waveUntil;
+                      c.save();
+                      c.scale(u, u);
+                      p.setShader(null);
+                      p.setStyle(Paint.Style.FILL);
+                      p.setColor(0x59000000);
+                      rf.set(15, 83, 49, 89);
+                      c.drawOval(rf, p);
+                      float jy = 0f, sx = 1f, sy = 1f, jt = (now - jumpAt) / 600f;
+                      if (jt >= 0f && jt < 1f) {
+                          if (jt < .25f) {
+                              float k = jt / .25f;
+                              jy = -22f * k;
+                              sx = 1f - .08f * k;
+                              sy = 1f + .1f * k;
+                          } else if (jt < .6f) {
+                              float k = (jt - .25f) / .35f;
+                              jy = -22f * (1f - k);
+                              sx = .92f + .2f * k;
+                              sy = 1.1f - .22f * k;
+                          } else {
+                              float k = (jt - .6f) / .4f;
+                              sx = 1.12f - .12f * k;
+                              sy = .88f + .12f * k;
+                          }
+                      }
+                      float bob = walking ? -4f * (.5f + .5f * (float) Math.sin(t * 12f)) : -3f * (.5f + .5f * (float) Math.sin(t * 2.4f));
+                      c.translate(32, 86);
+                      c.scale(sx, sy);
+                      c.translate(-32, -86 + bob + jy);
+                      float sw2 = walking ? 26f * (float) Math.sin(t * 12f) : 0f;
+                      leg(c, 21, 23, sw2);
+                      leg(c, 36, 41, -sw2);
+                      p.setStyle(Paint.Style.FILL);
+                      p.setColor(0xFF8A4A12);
+                      rf.set(24, 0, 40, 14);
+                      c.drawRoundRect(rf, 4, 4, p);
+                      rf.set(24, 50, 40, 64);
+                      c.drawRoundRect(rf, 4, 4, p);
+                      p.setColor(0xFF3A1A04);
+                      c.drawCircle(32, 4, 1.2f, p);
+                      c.drawCircle(32, 60, 1.2f, p);
+                      p.setColor(0xFFD99A00);
+                      rf.set(56, 29, 61, 36);
+                      c.drawRoundRect(rf, 2, 2, p);
+                      arm(c, 3, -sw2);
+                      arm(c, 55, wave ? -130f + 20f * (float) Math.sin(t * 14f) : sw2);
+                      p.setShader(faceSh);
+                      p.setStyle(Paint.Style.FILL);
+                      c.drawCircle(32, 32, 25, p);
+                      p.setShader(null);
+                      p.setStyle(Paint.Style.STROKE);
+                      p.setStrokeWidth(2.5f);
+                      p.setColor(0xFFD99A00);
+                      c.drawCircle(32, 32, 25, p);
+                      p.setStrokeWidth(1f);
+                      p.setColor(0x99FFF6B0);
+                      c.drawCircle(32, 32, 21, p);
+                      cal.setTimeInMillis(System.currentTimeMillis());
+                      float mn = cal.get(Calendar.MINUTE) + cal.get(Calendar.SECOND) / 60f;
+                      float hr = (cal.get(Calendar.HOUR) + mn / 60f) * 30f;
+                      p.setStrokeCap(Paint.Cap.ROUND);
+                      p.setColor(spin ? 0xD97A4A00 : 0x477A4A00);
+                      p.setStrokeWidth(2f);
+                      c.save();
+                      c.rotate(hr, 32, 32);
+                      c.drawLine(32, 32, 32, 23, p);
+                      c.restore();
+                      p.setStrokeWidth(1.5f);
+                      c.save();
+                      c.rotate(spin ? t * 900f : mn * 6f, 32, 32);
+                      c.drawLine(32, 32, 32, 16, p);
+                      c.restore();
+                      p.setStyle(Paint.Style.FILL);
+                      float ph2 = (t / 3.6f) % 1f, bl = 1f;
+                      if (ph2 > .93f && ph2 < .99f) bl = Math.max(.1f, Math.abs(ph2 - .96f) / .03f);
+                      p.setColor(0xFF3A1A04);
+                      rf.set(21, 28 - 4.2f * bl, 27, 28 + 4.2f * bl);
+                      c.drawOval(rf, p);
+                      rf.set(37, 28 - 4.2f * bl, 43, 28 + 4.2f * bl);
+                      c.drawOval(rf, p);
+                      if (bl > .4f) {
+                          p.setColor(0xFFFFFFFF);
+                          c.drawCircle(25, 26.5f, 1.1f, p);
+                          c.drawCircle(41, 26.5f, 1.1f, p);
+                      }
+                      p.setColor(0x80FF8A5C);
+                      c.drawCircle(18.5f, 38, 3, p);
+                      c.drawCircle(45.5f, 38, 3, p);
+                      if (talk) {
+                          float open = .45f + .55f * Math.abs((float) Math.sin(t * 14f));
+                          p.setColor(0xFF5A1A04);
+                          rf.set(26, 41 - 5f * open + 2f, 38, 41 + 5f * open + 2f);
+                          c.drawOval(rf, p);
+                          p.setColor(0xFFFF6A6A);
+                          rf.set(28.5f, 43.5f, 35.5f, 45.5f + open);
+                          c.drawOval(rf, p);
+                      } else {
+                          p.setStyle(Paint.Style.STROKE);
+                          p.setStrokeWidth(3f);
+                          p.setColor(0xFF5A2A04);
+                          c.drawPath(smile, p);
+                      }
+                      p.setStrokeCap(Paint.Cap.BUTT);
+                      c.restore();
+                  }
+              }
+
+              // ---------- circuit wires ----------
+              class WiresView extends View {
+                  Paint base = new Paint(Paint.ANTI_ALIAS_FLAG), flow = new Paint(Paint.ANTI_ALIAS_FLAG), dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  Path path = new Path();
+                  float phase;
+
+                  WiresView(Context c) {
+                      super(c);
+                      base.setStyle(Paint.Style.STROKE);
+                      base.setStrokeWidth(dp(1));
+                      base.setColor(AMBER);
+                      flow.setStyle(Paint.Style.STROKE);
+                      flow.setStrokeWidth(dp(1.8f));
+                      flow.setStrokeCap(Paint.Cap.ROUND);
+                      flow.setColor(0xFFFFD79A);
+                      dot.setColor(AMBER);
+                  }
+
+                  @Override
+                  protected void onDraw(Canvas c) {
+                      if (cards.isEmpty() || ring == null || ring.getWidth() == 0 || leftCol.getWidth() == 0) return;
+                      float ox = leftCol.getLeft() + ring.getRight() - dp(3);
+                      float oy = leftCol.getTop() + ring.getTop() + ring.getHeight() / 2f;
+                      int boxTop = listBox.getTop(), sy = list.getScrollY();
+                      flow.setPathEffect(new DashPathEffect(new float[]{dp(10), dp(80)}, -phase * dp(90)));
+                      for (int i = 0; i < cards.size(); i++) {
+                          View v = cards.get(i);
+                          float a = v.getAlpha();
+                          if (a < .05f) continue;
+                          float cy = list.getTop() + boxTop + v.getTop() + v.getHeight() / 2f - sy;
+                          float cx = list.getLeft() + v.getLeft() + v.getTranslationX();
+                          float mx = Math.min(ox + dp(9) + ((i * 5) % 16) * density, cx - dp(12));
+                          float dy = cy - oy, s = dy >= 0 ? 1f : -1f;
+                          float rr = Math.min(dp(5), Math.abs(dy) / 2f);
+                          path.reset();
+                          path.moveTo(ox, oy);
+                          if (rr < dp(1.5f)) {
+                              path.lineTo(cx - dp(4), cy);
+                          } else {
+                              path.lineTo(mx - rr, oy);
+                              path.quadTo(mx, oy, mx, oy + s * rr);
+                              path.lineTo(mx, cy - s * rr);
+                              path.quadTo(mx, cy, mx + rr, cy);
+                              path.lineTo(cx - dp(4), cy);
+                          }
+                          base.setAlpha((int) (80 * a));
+                          c.drawPath(path, base);
+                          flow.setAlpha((int) (235 * a));
+                          c.drawPath(path, flow);
+                          dot.setAlpha((int) (255 * a));
+                          c.drawCircle(cx - dp(3), cy, dp(2.6f), dot);
+                      }
+                  }
+              }
+
+              // ---------- clock ring ----------
+              class RingView extends View {
+                  Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  RectF rf = new RectF();
+                  DashPathEffect dash;
+                  Typeface tf = Typeface.create("sans-serif-condensed", Typeface.BOLD);
+                  SimpleDateFormat fWd = new SimpleDateFormat("EEEE", Locale.getDefault());
+                  SimpleDateFormat fDt = new SimpleDateFormat("dd-MM-yyyy", Locale.getDefault());
+                  SimpleDateFormat fTm = new SimpleDateFormat("hh:mm", Locale.getDefault());
+                  SimpleDateFormat fAp = new SimpleDateFormat("a", Locale.getDefault());
+                  long lastSec = -1;
+                  String sWd = "", sDt = "", sTm = "", sAp = "";
+
+                  RingView(Context c) { super(c); }
+
+                  @Override
+                  protected void onDraw(Canvas c) {
+                      float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f, r = Math.min(w, h) / 2f - dp(3);
+                      long now = System.currentTimeMillis();
+                      if (now / 1000 != lastSec) {
+                          lastSec = now / 1000;
+                          Date d = new Date(now);
+                          sWd = fWd.format(d).toUpperCase(Locale.getDefault());
+                          sDt = fDt.format(d);
+                          sTm = fTm.format(d);
+                          sAp = fAp.format(d).toUpperCase(Locale.getDefault());
+                      }
+                      p.setPathEffect(null);
+                      p.setStyle(Paint.Style.FILL);
+                      p.setColor(0x73100A06);
+                      c.drawCircle(cx, cy, r, p);
+                      p.setStyle(Paint.Style.STROKE);
+                      p.setStrokeWidth(dp(1));
+                      p.setColor(0x47FFA21F);
+                      c.drawCircle(cx, cy, r, p);
+                      float r2 = r - dp(9);
+                      p.setStrokeWidth(dp(3));
+                      p.setColor(0x2EFFA21F);
+                      c.drawCircle(cx, cy, r2, p);
+                      if (dash == null) dash = new DashPathEffect(new float[]{dp(1.5f), dp(5)}, 0);
+                      p.setPathEffect(dash);
+                      p.setStrokeWidth(dp(1));
+                      p.setColor(0x80FFA21F);
+                      c.drawCircle(cx, cy, r - dp(19), p);
+                      p.setPathEffect(null);
+                      float sec = (now % 60000L) / 1000f;
+                      rf.set(cx - r2, cy - r2, cx + r2, cy + r2);
+                      p.setStrokeCap(Paint.Cap.ROUND);
+                      p.setStrokeWidth(dp(7));
+                      p.setColor(0x22FFA21F);
+                      c.drawArc(rf, -90f, sec * 6f, false, p);
+                      p.setStrokeWidth(dp(3));
+                      p.setColor(AMBER);
+                      c.drawArc(rf, -90f, sec * 6f, false, p);
+                      p.setStrokeCap(Paint.Cap.BUTT);
+                      p.setStyle(Paint.Style.FILL);
+                      p.setTextAlign(Paint.Align.CENTER);
+                      p.setTypeface(tf);
+                      p.setLetterSpacing(.15f);
+                      p.setTextSize(dp(10.5f));
+                      p.setColor(AMBER);
+                      c.drawText(sWd, cx, cy - dp(33), p);
+                      p.setLetterSpacing(0f);
+                      p.setTextSize(dp(14));
+                      p.setColor(CREAM);
+                      c.drawText(sDt, cx, cy - dp(15), p);
+                      p.setStyle(Paint.Style.STROKE);
+                      p.setStrokeWidth(dp(1));
+                      p.setColor(0x4DFFA21F);
+                      c.drawLine(cx - dp(40), cy - dp(10), cx + dp(40), cy - dp(10), p);
+                      p.setStyle(Paint.Style.FILL);
+                      p.setTextSize(dp(32));
+                      p.setColor(0xFFFFD79A);
+                      c.drawText(sTm, cx, cy + dp(22), p);
+                      p.setTextSize(dp(10.5f));
+                      p.setLetterSpacing(.15f);
+                      p.setColor(AMBER);
+                      c.drawText(sAp, cx, cy + dp(38), p);
+                      p.setLetterSpacing(0f);
+                  }
+              }
+
+              // ---------- shared TVA background (5 layers) ----------
+              class BgView extends View {
+                  Paint pf = new Paint(Paint.ANTI_ALIAS_FLAG), ps = new Paint(Paint.ANTI_ALIAS_FLAG), bp = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+                  Bitmap brush, rings;
+                  Shader bgSh, vigSh;
+                  int W, H;
+                  float page, paintA, ang, spawnT, trunkT;
+                  long last;
+                  boolean running = true;
+                  ArrayList<Br> brs = new ArrayList<>();
+                  Random rnd = new Random();
+
+                  class Br {
+                      float[] px, py;
+                      int n, max, state;
+                      float a, sp, al, sd, acc, t;
+                      boolean v, trunk;
+                      Path path = new Path();
+                  }
+
+                  BgView(Context c) {
+                      super(c);
+                      ps.setStyle(Paint.Style.STROKE);
+                      ps.setStrokeCap(Paint.Cap.ROUND);
+                      ps.setStrokeJoin(Paint.Join.ROUND);
+                      pf.setStyle(Paint.Style.FILL);
+                  }
+
+                  void resume() {
+                      running = true;
+                      last = 0;
+                      invalidate();
+                  }
+
+                  @Override
+                  protected void onSizeChanged(int w, int h, int ow, int oh) {
+                      W = w;
+                      H = h;
+                      if (W < 10 || H < 10) return;
+                      bgSh = new RadialGradient(W * .7f, H * .08f, Math.max(W, H) * .9f, new int[]{0xFF40200A, 0xFF1B0E06, 0xFF070403},
+                              new float[]{0f, .5f, 1f}, Shader.TileMode.CLAMP);
+                      vigSh = new RadialGradient(W * .5f, H * .45f, Math.max(W, H) * .75f, new int[]{0x00000000, 0x00000000, 0xDB000000},
+                              new float[]{0f, .55f, 1f}, Shader.TileMode.CLAMP);
+                      buildBrush();
+                      buildRings();
+                      brs.clear();
+                      trunk();
+                      trunk();
+                  }
+
+                  Br mk(float x, float y, float a, float sp, int max, boolean v, boolean trunk) {
+                      Br b = new Br();
+                      b.px = new float[max + 2];
+                      b.py = new float[max + 2];
+                      b.px[0] = x;
+                      b.py[0] = y;
+                      b.n = 1;
+                      b.max = max;
+                      b.a = a;
+                      b.sp = sp;
+                      b.v = v;
+                      b.trunk = trunk;
+                      b.al = 1f;
+                      b.sd = rnd.nextFloat() * 100f;
+                      b.path.moveTo(x, y);
+                      brs.add(b);
+                      return b;
+                  }
+
+                  void trunk() {
+                      if (rnd.nextBoolean()) mk(-dp(4), H * (.25f + rnd.nextFloat() * .6f), -.5f + rnd.nextFloat() * .7f, dp(2.3f), 300, false, true);
+                      else mk(W * (.1f + rnd.nextFloat() * .8f), H + dp(4), (float) (-Math.PI / 2) + (rnd.nextFloat() - .5f) * .8f, dp(2.3f), 320, false, true);
+                  }
+
+                  void branchOff() {
+                      if (brs.size() >= 26 || brs.isEmpty()) return;
+                      for (int tries = 0; tries < 6; tries++) {
+                          Br b = brs.get(rnd.nextInt(brs.size()));
+                          if (b.state == 2 || b.n < 16) continue;
+                          int i = 8 + rnd.nextInt(b.n - 9);
+                          float dir = (float) Math.atan2(b.py[i] - b.py[i - 1], b.px[i] - b.px[i - 1]);
+                          float a = dir + (rnd.nextBoolean() ? -1f : 1f) * (.45f + rnd.nextFloat() * .75f);
+                          mk(b.px[i], b.py[i], a, dp(1.5f), 50 + rnd.nextInt(90), rnd.nextFloat() < .42f, false);
+                          return;
+                      }
+                  }
+
+                  void update(float dt) {
+                      spawnT += dt;
+                      if (spawnT > 40f) {
+                          spawnT = 0f;
+                          branchOff();
+                      }
+                      trunkT += dt;
+                      if (trunkT > 420f) {
+                          trunkT = 0f;
+                          int g = 0;
+                          for (Br b : brs) if (b.trunk && b.state == 0) g++;
+                          if (g < 2) trunk();
+                      }
+                      for (int i = brs.size() - 1; i >= 0; i--) {
+                          Br b = brs.get(i);
+                          if (b.state == 0) {
+                              b.acc += dt;
+                              while (b.acc >= 1f && b.state == 0) {
+                                  b.acc -= 1f;
+                                  b.t += 1f;
+                                  b.a += (float) Math.sin(b.t * .045f + b.sd) * .035f;
+                                  float nx = b.px[b.n - 1] + (float) Math.cos(b.a) * b.sp;
+                                  float ny = b.py[b.n - 1] + (float) Math.sin(b.a) * b.sp;
+                                  b.px[b.n] = nx;
+                                  b.py[b.n] = ny;
+                                  b.n++;
+                                  b.path.lineTo(nx, ny);
+                                  if (b.n >= b.max) {
+                                      b.state = 1;
+                                      b.t = 0f;
+                                  }
+                              }
+                          } else if (b.state == 1) {
+                              b.t += dt;
+                              if ((b.v && b.t > 55f) || b.t > 420f) b.state = 2;
+                          } else {
+                              b.al -= (b.v ? .024f : .007f) * dt;
+                              if (b.al <= 0f) brs.remove(i);
+                          }
+                      }
+                  }
+
+                  void buildBrush() {
+                      int bw = Math.max(2, W / 2), bh = Math.max(2, H / 2);
+                      brush = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+                      Canvas c = new Canvas(brush);
+                      float[][] S = {
+                              {255, 154, 31, .50f, .16f, -.05f, .80f, .20f, .68f, .50f, .90f, 1.10f, .42f},
+                              {42, 166, 160, .42f, .12f, -.05f, .25f, .25f, .37f, .40f, .12f, 1.10f, .33f},
+                              {138, 28, 43, .58f, .20f, .10f, -.03f, .35f, .30f, .00f, .50f, .85f, 1.02f},
+                              {242, 208, 138, .42f, .05f, -.05f, .52f, .30f, .45f, .60f, .60f, 1.10f, .50f},
+                              {255, 154, 31, .42f, .09f, .75f, -.02f, 1.00f, .12f, .60f, .20f, .85f, .30f}};
+                      Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+                      q.setStyle(Paint.Style.STROKE);
+                      q.setStrokeCap(Paint.Cap.ROUND);
+                      Random r = new Random(5);
+                      Path path = new Path();
+                      float[] pos = new float[2], tan = new float[2];
+                      for (float[] s : S) {
+                          path.reset();
+                          path.moveTo(s[5] * bw, s[6] * bh);
+                          path.cubicTo(s[7] * bw, s[8] * bh, s[9] * bw, s[10] * bh, s[11] * bw, s[12] * bh);
+                          PathMeasure pm = new PathMeasure(path, false);
+                          float len = pm.getLength(), wpx = s[4] * bw;
+                          int N = Math.max(8, (int) (len / 5f)), B = 24;
+                          for (int j = 0; j < B; j++) {
+                              float off = ((j + .5f) / B - .5f) * wpx;
+                              float edge = 1f - Math.abs(off) / (wpx * .5f) * .45f;
+                              q.setStrokeWidth(Math.max(1.5f, wpx / B * 2.2f));
+                              q.setColor(Color.argb((int) (255 * s[3] * edge * (.45f + .55f * r.nextFloat())), (int) s[0], (int) s[1], (int) s[2]));
+                              Path bp2 = new Path();
+                              boolean pen = false;
+                              for (int k = 0; k <= N; k++) {
+                                  float d = len * k / N;
+                                  pm.getPosTan(d, pos, tan);
+                                  float u = k / (float) N;
+                                  float env = (float) Math.sin(Math.PI * u);
+                                  if (r.nextFloat() < .05f) {
+                                      pen = false;
+                                      continue;
+                                  }
+                                  float o2 = off * (.55f + .45f * env) + (r.nextFloat() - .5f) * 2f;
+                                  float x = pos[0] - tan[1] * o2, y = pos[1] + tan[0] * o2;
+                                  if (!pen) {
+                                      bp2.moveTo(x, y);
+                                      pen = true;
+                                  } else bp2.lineTo(x, y);
+                              }
+                              c.drawPath(bp2, q);
+                          }
+                      }
+                  }
+
+                  void buildRings() {
+                      int R = (int) (W * 1.25f);
+                      rings = Bitmap.createBitmap(R, R, Bitmap.Config.ARGB_8888);
+                      Canvas c = new Canvas(rings);
+                      Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+                      q.setStyle(Paint.Style.STROKE);
+                      q.setColor(AMBER);
+                      float cx = R / 2f, cy = R / 2f;
+                      q.setStrokeWidth(dp(6));
+                      q.setPathEffect(new DashPathEffect(new float[]{dp(1), dp(9)}, 0));
+                      c.drawCircle(cx, cy, R * .48f, q);
+                      q.setPathEffect(null);
+                      q.setStrokeWidth(dp(.9f));
+                      c.drawCircle(cx, cy, R * .44f, q);
+                      q.setPathEffect(new DashPathEffect(new float[]{dp(3), dp(6)}, 0));
+                      c.drawCircle(cx, cy, R * .36f, q);
+                      q.setPathEffect(null);
+                      for (int k = 0; k < 12; k++) {
+                          c.save();
+                          c.rotate(k * 30f, cx, cy);
+                          c.drawLine(cx, cy - R * .44f, cx, cy - R * .40f, q);
+                          c.restore();
+                      }
+                      q.setStrokeWidth(dp(2));
+                      c.drawLine(cx, cy, cx, cy - R * .30f, q);
+                      c.drawLine(cx, cy, cx + R * .14f, cy + R * .09f, q);
+                  }
+
+                  @Override
+                  protected void onDraw(Canvas c) {
+                      long now = SystemClock.uptimeMillis();
+                      if (last == 0) last = now;
+                      float dt = Math.min(40, now - last) / 16.667f;
+                      last = now;
+                      if (running) update(dt);
+                      float par = page * H;
+                      ang += dt * .05f;
+                      paintA = Math.min(1f, paintA + dt / 180f);
+
+                      pf.setShader(bgSh);
+                      c.drawRect(0, 0, W, H, pf);
+                      pf.setShader(null);
+
+                      if (brush != null) {
+                          float e = 1f - (1f - paintA) * (1f - paintA);
+                          bp.setAlpha((int) (255 * e));
+                          c.save();
+                          c.translate(0, -par * .04f);
+                          c.scale(W / (float) brush.getWidth(), H / (float) brush.getHeight());
+                          c.drawBitmap(brush, 0, 0, bp);
+                          c.restore();
+                      }
+                      if (rings != null) {
+                          bp.setAlpha(88);
+                          c.save();
+                          c.translate(W * .5f, H * .30f - par * .10f);
+                          c.rotate(ang);
+                          c.drawBitmap(rings, -rings.getWidth() / 2f, -rings.getHeight() / 2f, bp);
+                          c.restore();
+                      }
+                      c.save();
+                      c.translate(0, -par * .18f);
+                      for (int i = 0; i < brs.size(); i++) {
+                          Br b = brs.get(i);
+                          boolean red = b.v && (b.state == 2 || (b.state == 1 && b.t > 28f));
+                          int rgb = red ? 0xFF4834 : 0xFF9628;
+                          float al = Math.max(0f, b.al), tw = b.trunk ? 1.4f : 1f;
+                          ps.setStrokeWidth(dp(5) * tw);
+                          ps.setColor(((int) (46 * al) << 24) | rgb);
+                          c.drawPath(b.path, ps);
+                          ps.setStrokeWidth(dp(1.7f) * tw);
+                          ps.setColor(((int) (235 * al) << 24) | rgb);
+                          c.drawPath(b.path, ps);
+                          ps.setStrokeWidth(dp(.7f));
+                          ps.setColor(((int) (225 * al) << 24) | 0xFFEEC8);
+                          c.drawPath(b.path, ps);
+                          if (b.state == 0) {
+                              pf.setColor(0x30FFA21F);
+                              c.drawCircle(b.px[b.n - 1], b.py[b.n - 1], dp(7), pf);
+                              pf.setColor(0xFFFFF4D6);
+                              c.drawCircle(b.px[b.n - 1], b.py[b.n - 1], dp(2.3f), pf);
+                          }
+                      }
+                      c.restore();
+                      pf.setShader(vigSh);
+                      c.drawRect(0, 0, W, H, pf);
+                      pf.setShader(null);
+                      if (page > 0.01f) {
+                          pf.setColor(Color.argb((int) (page * 70), 0, 0, 0));
+                          c.drawRect(0, 0, W, H, pf);
+                      }
+                      if (running) postInvalidateOnAnimation();
+                  }
+              }
+          }
+          EOF
+          echo 'MIIKXAIBAzCCCgYGCSqGSIb3DQEHAaCCCfcEggnzMIIJ7zCCBbYGCSqGSIb3DQEHAaCCBacEggWjMIIFnzCCBZsGCyqGSIb3DQEMCgECoIIFQDCCBTwwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUMMCsEFDsdQ6beNA0xeKBUr6QAWYuUtnaMAgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQouWJAy4qAihPr7zseV9rhgSCBNAFJ7jGEPI42Gqshq3o8xXz2TrP2utECFdczbCcnF4EJLniUgk1CGBIIx8Fr1zHvR1aO7EWoLgpzfP6ZGv+gyLEZVh3kwHBPStDL2Px55uuh5x7LNe1VS+K31ErnCfwAFhaOK5lDHX1vILbLGD3XlfMn7vbVadrJQYho7k4JZg+Emw6RnSXGlqInF02yIeQhyFh9pGwnXhgGGZtkjM/Czen5q7Lmzao+6zYPnIBu9GWuSFUYdPp3q15M2htS8Yhjpl0fkGAEeCADNJ8QZIYqyYLV3P0GFuuh4uiYRGnw7li38WTnzm7rf19z/rI3j830Jdbt/2m8ylby7sXQFgKgTjuzeSQlR19JUjDsQUkjf+oZt/1GP3vM4D7c7IaJ954t8MZaXvvx0/Q9++y2yNVBbXmfSMOi8s81PGK8vl84uyXVGnVxH9XpNKkv0pSI6jjyqIzWLKuMDAx5Oyse7L+ANi/x9WGBOte0trMXeG3pS9WvjeloYCh5j1FPhvJVunvlqTCOqKecT5/fjMo/AGQqRfJR7/kRMoQ6cR67+dkKeZvrcyhwvTLn88oR/frAkV1ufrAx3N7a6a0zfVEvAKWvL1tclsuYV4VW4vJK+TIQLueP/mB5XwZj8W848CPMbYfcgcZvf/Ns4/QxBnITBra9l03CNuYCs0EFS2oXyp1GG3rYs5d/9VAfZnE7ERpFAl7oK04uT1+WftBORCn0VfhsGz07KawsaD6oNxQti+3OCesZ5fKGhBl/6WNngbBwIgURhbPYJGHR9WhIxIOQav/PTVQnzW7amQVk8uTp5HiI+1X4xxh1m3v6MXcataeLywWiUCrC3qfsPE0we6RX/0K5fvsYDbRA9pMOrIFTDr2SSpq++FJJ5h8E4T/oKWrUVOfpMNTL8OmS+OSvCDSpKZV6V0lMG4YYm9r614RzXlHij2Cg10Wgfr5rEJlFw7xzhLYyT+xliS4FUYMrEb0LSwqzuVNqXfPmIL/nI/psVpdz8xktnycCDFX4FFAufF6BuXGtgvlsJCCoWEhkdO54rVv1PouEbcwIS5LczLrQF9pa57BxcrD2gfziJk580QINHpdWkR5fih+zxtwrswTmuMvN7/eIz46ukAXIe9BZLNyGom2D8pRNB3SyuQCY32p8S3PRB+yv7wkakzPyazfREFIknpZzMMPL6ViZBjY+Y4pAFDfM2dULdKOR8Q5ueD591TGDC4zsTgMpzUVK4YY7+vRCCTQ7yGgc38DSrU4TAdoLWy6fA3SacxpFxMbWrVpxwJHcC3yH7d27lq9aRFF9UUsi7OZoYPXfiHbK0BKaZeo5jH4/dymwty7roQvj1tc7a+JJ5caFF8rNsIMzPfPp39csmB/ecUpDdaxO0Jnw+GXh3wsXg18x394Tm9c30IPyhYkKNiIiWym+Snc7cLqgemqS90h5TlwHk1bDeGLLNkdVpfgaK8R66eja++lbMf8BN1oGb+iK+Mo7yPid7hQboe30AOHcNLWbeoH8lZSjWNXWrg6fJtjrZlX6NbeNRTxwSNKBOJnWF4fgaCVDm2xy1eOizrux6rYYbtqkbocx596sB2EUq22+nelRhSwFMxw0vY5YIcjWWEOGUnEBkXtoSWZbpJZ/gb7DD8GEXC5pJnrZBlBIzFIMCMGCSqGSIb3DQEJFDEWHhQAbQB1AGwAdABpAHYAZQByAHMAZTAhBgkqhkiG9w0BCRUxFAQSVGltZSAxNzk1OTUyODI2OTUzMIIEMQYJKoZIhvcNAQcGoIIEIjCCBB4CAQAwggQXBgkqhkiG9w0BBwEwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUMMCsEFLlMph1HRhJRD+f/XdHEEWGPp11sAgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQ0q+lblIWJDJZJ+MaUw+LS4CCA6AQFaNdFd+ApYIWAnqF/4oxJbTAyCMnM7RDF5awxgqloGdZiqkBQjLmnaHRCIzkl9iDYAmIv3e0SZhz19+RipCChal+tGZscJRjVJUGGdpaZRU2onF8hz4RC8eRfqApDuLRxKVFFMEueUJhxmjisaNbd9ChwLARFlv9HSBYTx/6WrvmisH7qXy3eOi0mnBEJlPLEyLkZP1nIGoyv3rt9+ZY3ygh3G1ewq3FqvQpFemGZEtmFx4rFyYO6Q5Dx1P9Otv2rq66vXRY00xpPmJNE36exfnD/3Vn1RgJ8Nb2QSRW+IvIvGO6DDgYza0xWXcgdJfvYKkfzSuPAb8eXAz1rYCduk+tl3LzMqb4Wgn4rxbObdMXJlHMQY0cE6FuitdxZ/FWJNbEExFLvPHyjvGB25+0dXDulJP5y67cEzfhhvfQj3dglSgRN1NCB34G9xHdl0Sd3KT/lTGmXZi5xeQF1hwVXtFgVr0L6E+LWsc/vSpEwf3GzhR+AVXyby+xZLfiIuSAeUFpV6RwbUnNW4tKDs1RoYBOfIHBxX8p6em48p1T6wrdliExkTImGM4a9aqkTnJAyV48p5cH0LVytoU0HDbaPWJSZ1mag9jfgfREla2g8EdTS3wQOpoJ8KkFY7e/3rhL/LCXh0I2f9gUa/s7a7W6zKLHwASINav6ceDvcMhIi12QxIkWpXHYEd6WZgF2Ixz7owZeCfLoxg+qWyo5tVkAzQ1mvXHUwlWxWEkBqHXHz0TgrSDEwlIcKyVDdeAJ58TxuDvo5xtXxedmBSbEeVlJswbmVA7hPsu8iuQnFkX4Zgb4dtiIH94gwUvYnEYiOlr6I/a0pIRlW47rDPZgHXFi+48S4tHpO3kZ4BD28QReKbynspUv2AAkM/7OjMGyqcBRJ1Fiwu1zIm657hiwuyPEkz17RKJrffO7/Kv3wgGXUX8nKFZIE0PbsNZp1wt9TIsJe4xG/jZGzDSt68PKp148ltdSQoWubhj6TgCXI1fY+RS2e+NGW93ru/0gfQQq4eWpUjM46eES0tIYNRREEnWekb3wWfSNCyl2g0wAaZNZ3YgjJRY/7x2verzRSpjyDdPIwgfpwubf+Lu/kt94X6Kf8FeZEJkldxdvJsGS0Cknwp78VGSzBu7pCL/UKa5wTFtmWeTBJp3w26YvlndP5MroR4KMPEaAcezpbaCIquZsMqeLszeWZumsmeqQHCdLMm9QPeOWUvIJvaxfOoOjfTrGME0wMTANBglghkgBZQMEAgEFAAQgdief1UMvgGdf1FIzybrurT2+vZlh4KsYnlhv3CFX6M8EFFS/+HNRK9EPX7wzsLf0HW8gpxBjAgInEA==' | base64 -d > app/release.jks
+          ls -la app
+
+
+      - name: Android SDK 34
+        run: |
+          SDKM="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0" || true
+
+      - name: Build release APK
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Name the APK
+        run: cp app/build/outputs/apk/release/app-release.apk Multiverse-Launcher.apk
+
+      - name: Upload APK (Actions artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Multiverse-Launcher-APK
+          path: Multiverse-Launcher.apk
+
+      - name: Publish to Releases (direct download)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete latest --cleanup-tag -y || true
+          gh release create latest Multiverse-Launcher.apk --target "${{ github.sha }}" --title "Multiverse Launcher (latest)" --notes "Phone mein install karo, phir Home dabake Multiverse Launcher ko default Home app chuno."
